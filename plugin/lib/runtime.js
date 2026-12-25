@@ -55,7 +55,7 @@ export class Tuiyixia {
     if (this.states.has(agent)) return this.states.get(agent)
     const prefs=this.preferences.values
     const s={agent,nonce:randomUUID(),index:0,sequence:0,watchers:new Set(),inputs:new Set(),
-      on:false,turn:null,goal:null,budget:null,prefs,limits:prefs.limits,custom:false,note:'',halt:false,
+      on:false,turn:null,clock:null,goal:null,budget:null,prefs,limits:prefs.limits,custom:false,note:'',halt:false,
       offer:prefs.enabledByDefault&&this.fresh(agent)}
     this.states.set(agent,s)
     return s
@@ -68,9 +68,7 @@ export class Tuiyixia {
   snapshot(s) {
     if (!this.alive(s)) throw new UserError('会话已关闭，请重新打开。')
     const g=this.ctx.goals.get(s.agent)
-    const t=s.turn
     const b=s.budget
-    const visible=t?.manual
     const reason=g && g.phase!=='complete' && !own(s,g) ? pendingOther :
       !supported(this.ctx,s.agent) ? unavailable : ''
     return {
@@ -79,7 +77,7 @@ export class Tuiyixia {
       effort:s.prefs.effort, autoStart:!!(s.offer&&!reason&&this.fresh(s.agent)),
       customLimits:s.custom,defaultLimits:this.preferences.values.limits,
       phase:own(s,g)?g.phase:null, active:active(s,g),
-      clock:visible ? {turn:t.number,started:t.start} : null, now:this.now(),
+      clock:s.clock, now:this.now(),
       usage:b ? {calls:b.calls,children:b.children,tokens:b.tokens,yuan:b.yuan,
         unpriced:b.unpriced,missing:b.missing,rounds:b.rounds,started:b.started,deadline:b.deadline} : null
     }
@@ -109,6 +107,7 @@ export class Tuiyixia {
       s.note=''
       s.inputs.clear()
       if (!enabled) {
+        s.clock=null
         this.adoptDefaults(s)
         this.stopDeadline(s)
         if (s.turn) {s.turn.manual=false;s.turn.proposal=null;s.turn.revoked=true}
@@ -144,6 +143,7 @@ export class Tuiyixia {
     try {return fn()} catch {
       // Never damage the original prompt on a plugin failure. Fail closed for our own continuation.
       s.on=false
+      s.clock=null
       s.inputs.clear()
       this.stopDeadline(s)
       s.note='持续状态异常，已停止插件续跑。请检查原生目标栏。'
@@ -174,7 +174,7 @@ export class Tuiyixia {
       return
     }
     if (!own(s,change.ref)) {
-      if (change.operation==='create' && s.on) {s.on=false;s.inputs.clear();s.note=pendingOther}
+      if (change.operation==='create' && s.on) {s.on=false;s.clock=null;s.inputs.clear();s.note=pendingOther}
       this.signal(s,true)
       return
     }
@@ -186,16 +186,21 @@ export class Tuiyixia {
         return
       }
       // Only a new native resume edge can rearm a stopped goal. Its lifetime round cap still applies.
+      // A rapid pause/resume can precede the cancelled turn's final events.
+      if (s.turn?.enrolled) s.turn.superseded=true
       s.on=true
+      s.clock=null
       this.begin(s,this.now())
     } else if (change.operation==='edit') {
       s.signature=null
       if (s.budget) s.budget.repeats=0
     } else {
       this.stopDeadline(s)
+      // A goal tool can settle before the model writes its final answer.
+      const closing=change.operation==='complete' || change.operation==='block'
+      if (!closing || !s.turn?.enrolled) s.clock=null
       if (change.operation==='complete') {
         s.note=''
-        // Finish displaying this human turn through its last tool call. A fresh send starts a fresh goal.
       } else {
         s.on=false
         s.inputs.clear()
@@ -233,6 +238,7 @@ export class Tuiyixia {
     if(s.prefs.steering==='pause'&&active(s,g)){
       // Disarm future rounds, never discard or cancel the inserted human turn.
       s.on=false
+      s.clock=null
       this.stopDeadline(s)
       s.inputs.clear()
       if(s.turn){s.turn.manual=false;s.turn.proposal=null;s.turn.revoked=true}
@@ -261,6 +267,7 @@ export class Tuiyixia {
     if (g && g.phase!=='complete' && !active(s,g)) return
     if (!supported(this.ctx,agent)) {
       s.on=false
+      s.clock=null
       s.note=unavailable
       this.signal(s,true)
       return
@@ -292,6 +299,8 @@ export class Tuiyixia {
     if (m.source.kind==='goal' && m.source.goalId===s.goal && m.source.round>0 && !t.automatic) {
       t.automatic=true
       t.enrolled=true
+      // A native resume may start with an automatic turn.
+      s.clock??={turn:t.number,started:t.start}
       t.digest=createHash('sha256')
       t.reads=new Set()
       if (s.budget) s.budget.rounds++
@@ -300,8 +309,9 @@ export class Tuiyixia {
     }
     if (!human(m) || !s.inputs.delete(m.id) || t.proposal!==m.id) return
     t.manual=true
-    this.signal(s)
     const g=this.ctx.goals.get(s.agent)
+    if (!s.clock || !active(s,g)) s.clock={turn:t.number,started:t.start}
+    this.signal(s)
     if (active(s,g)) {
       t.enrolled=true
       if (s.budget) s.budget.repeats=0
@@ -316,7 +326,7 @@ export class Tuiyixia {
       if (!s.on || s.turn!==t || !t.manual || t.proposal!==m.id) return
       const existing=this.ctx.goals.get(s.agent)
       if (existing && existing.phase!=='complete') {
-        if (!active(s,existing)) {s.on=false;s.note=pendingOther;this.signal(s,true)}
+        if (!active(s,existing)) {s.on=false;s.clock=null;s.note=pendingOther;this.signal(s,true)}
         return
       }
       s.creating=true
@@ -335,6 +345,8 @@ export class Tuiyixia {
       s.budget.repeats=s.signature===signature?s.budget.repeats+1:1
       s.signature=signature
     }
+    // A turn can end while the same task is waiting for its next automatic round.
+    if (!s.on || (t.enrolled && reason!=='completed') || !active(s,this.ctx.goals.get(s.agent))) s.clock=null
     s.turn=null
     this.signal(s)
     if (!t.enrolled || !s.on) return
@@ -365,6 +377,10 @@ export class Tuiyixia {
     if (!s) return
     this.protect(s,()=>{
       const t=s.turn,d=e.data
+      if (agent===s.agent && t?.superseded && e.type!=='turn/start') {
+        if (e.type==='turn/end' && d.turn===t.number) s.turn=null
+        return
+      }
       if (settlement && s.budget && (t?.enrolled || active(s,this.ctx.goals.get(s.agent)))) {
         charge(s.budget,d,agent.model.current(),agent!==s.agent)
         this.signal(s)

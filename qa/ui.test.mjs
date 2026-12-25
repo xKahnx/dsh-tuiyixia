@@ -11,6 +11,7 @@ const l=await browserLab({respond:(req,n,ctx)=>{
     const g=ctx.goals.get(l.agent)
     return {tool:'update_goal',args:{action:'complete',goal_id:g.id,revision:g.revision}}
   }
+  if(n===4)return {text:'最终答复',wait:gates[3].promise}
   if(n===5)return {text:'再次发送',wait:gates[2].promise}
   return {text:'已验证完成'}
 }})
@@ -274,18 +275,53 @@ try {
   await $('.status').waitFor()
   assert.notEqual(await $('.elapsed').textContent(),'0秒')
   pass('切走会话不串时间，切回按本轮原始时间继续')
+  const firstClock=(await l.api(a)).clock
+  const beforeAuto=await $('.elapsed').textContent()
+  await p.evaluate(()=>{
+    const timer=document.querySelector('.elapsed')
+    const num=()=>parseInt(timer.textContent,10)
+    const probe=window.clockProbe={timer,min:num(),last:num(),errors:[]}
+    const sample=()=>{
+      const style=getComputedStyle(timer)
+      if(!timer.isConnected||!timer.getClientRects().length||style.visibility==='hidden'||Number(style.opacity)===0)
+        probe.errors.push('hidden')
+      if(num()<probe.last)probe.errors.push('rewind')
+      probe.last=num()
+      probe.raf=requestAnimationFrame(sample)
+    }
+    probe.observer=new MutationObserver(changes=>{
+      for(const change of changes) for(const n of change.removedNodes)
+        if(n===timer||n.contains(timer))probe.errors.push('unmounted')
+    })
+    probe.observer.observe(document.querySelector('#lab'),{subtree:true,childList:true})
+    sample()
+  })
   gates[0].resolve()
   await waitFor(()=>l.calls.length===2,'automatic goal running')
-  await $('.status').waitFor({state:'hidden'})
-  assert.equal((await l.api(a)).clock,null)
+  assert.deepEqual((await l.api(a)).clock,firstClock)
+  await p.waitForFunction(s=>document.querySelector('.elapsed')?.textContent!==s,beforeAuto)
   gates[1].resolve()
+  await waitFor(()=>l.calls.length===4,'final answer streaming')
+  const closing=await l.api(a)
+  assert.equal(closing.phase,'complete')
+  assert.deepEqual(closing.clock,firstClock)
+  await delay(120)
+  const probe=await p.evaluate(()=>{
+    const check=window.clockProbe
+    check.observer.disconnect()
+    cancelAnimationFrame(check.raf)
+    return {same:check.timer===document.querySelector('.elapsed'),advanced:check.last>check.min,errors:check.errors}
+  })
+  assert.deepEqual(probe,{same:true,advanced:true,errors:[]})
+  gates[3].resolve()
   await waitFor(()=>l.ctx.goals.get(a)?.phase==='complete'&&a.status==='idle','native goal completion')
+  await $('.status').waitFor({state:'hidden'})
   await p.evaluate(()=>labUI.info({running:false}))
-  assert.equal(await display('.status'),false)
+  assert.equal((await l.api(a)).clock,null)
   assert.equal(l.calls.length,4)
   assert(l.calls.every(c=>c.reasoningEffort==='max'),'Persistent must preserve the native reasoning effort')
   await l.shot('16-after-turn')
-  pass('本轮结束时移除处理条，后续自动轮和工具步骤不重置开表')
+  pass('手动轮切换到自动轮不闪断、不重置，最后答复结束才隐藏')
   a.followup(prompt('第二轮'))
   await $('.status').waitFor()
   assert.equal(await $('.elapsed').textContent(),'0秒')

@@ -1,7 +1,7 @@
 {
   "name": "dsh-tuiyixia",
-  "version": "1.1.0",
-  "description": "推一下 · DSH 动态推理条，支持团队协作、持续模式与单轮计时",
+  "version": "1.1.1",
+  "description": "推一下 · DSH 动态推理条，支持团队协作、持续模式与任务计时",
   "type": "module",
   "private": true,
   "main": "./index.js",

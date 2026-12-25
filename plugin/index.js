@@ -34,6 +34,7 @@ export async function apply(ctx,config={}) {
       const g=ctx.goals.get(s.agent)
       if (s.on && g?.id===s.goal && g.phase==='active' && g.activation==='disarmed') {
         s.on=false
+        s.clock=null
         s.inputs.clear()
         service.stopDeadline(s)
         s.note='续跑已停止，请在目标栏手动恢复。'

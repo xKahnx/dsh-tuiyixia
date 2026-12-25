@@ -102,7 +102,7 @@ function Timer({data}) {
       clearTimeout(alarm)
       if(document.hidden)return
       const n=elapsed()
-      set(n)
+      set(previous=>Math.max(previous,n))
       alarm=setTimeout(tick,1000-n%1000+5)
     }
     tick()
@@ -110,11 +110,11 @@ function Timer({data}) {
     return ()=>{clearTimeout(alarm);document.removeEventListener('visibilitychange',tick)}
   },[data])
   return h('div',{className:'hx-v1 hx-dock'},
-    h('div',{className:'status',role:'group','aria-label':'本轮处理时间'},
+    h('div',{className:'status',role:'group','aria-label':'本次任务处理时间'},
       h('svg',{className:'runners',viewBox:'0 0 20 12','aria-hidden':true},
         h('path',{d:trailPath}),h('path',{className:'segment',pathLength:100,d:trailPath})),
       h('span',{'aria-live':'polite'},'处理中'),
-      h('span',{className:'elapsed',role:'timer','aria-label':'本轮已用时间'},formatSpan(ms))))
+      h('span',{className:'elapsed',role:'timer','aria-label':'本次任务已用时间'},formatSpan(ms))))
 }
 function Clock({bus}) {
   const {data}=useBus(bus)

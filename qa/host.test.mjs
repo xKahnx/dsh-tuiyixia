@@ -85,23 +85,47 @@ scenario('04 · 使用原生 get_goal 和 update_goal 完成，下一次人为�
     assert(!JSON.stringify(l.calls[n].reasoningEffort??'').includes('persistent'))
   }
 })
-scenario('05 · 本轮结束即隐藏，自动续跑不重启计时，自动轮能完成任务',{
-  respond:(req,n,ctx)=>n===1?{text:'还需测试',delay:50}:n===2?{tool:'get_goal',delay:80}:n===3?toolDone(getGoal(ctx)):{text:'结果已验证'}
-},async(l,a)=>{
-  const enabled=await l.set(a)
-  const watching=l.api(a,{op:'watch',cursor:enabled.cursor})
-  a.followup(prompt('长任务'))
-  assert((await watching).clock)
-  await waitFor(()=>l.calls.length===2)
-  const active=await l.api(a)
-  assert.equal(active.clock,null)
-  assert(active.active)
-  assert.equal(active.usage.rounds,1)
-  await finished(l,a)
-  assert.equal(l.calls.length,4)
-  assert.equal(l.ctx.goals.get(a).roundsStarted,1)
-  assert.equal((await l.api(a)).clock,null)
-  assert.equal(a.session.snapshotEvents().filter(e=>e.type==='user/message'&&e.data.source.kind==='user').length,1)
+test('05 · 同一计时跨过两轮自动执行，完成工具调用后的最后答复也计时', {timeout:10000},async()=>{
+  const gates=Array.from({length:5},()=>Promise.withResolvers())
+  const l=await lab({respond:(req,n,ctx)=>{
+    const step=n===3?{tool:'get_goal'}:n===4?toolDone(getGoal(ctx)):{text:'阶段 '+n}
+    return {...step,wait:gates[n-1].promise}
+  }})
+  const gap=Promise.withResolvers()
+  try {
+    l.ctx.provide('subagents',{waitForTreeWork:()=>gap.promise})
+    const a=await l.agent()
+    const enabled=await l.set(a)
+    const watching=l.api(a,{op:'watch',cursor:enabled.cursor})
+    a.followup(prompt('长任务'))
+    const first=(await watching).clock
+    assert(first)
+    for(let i=0;i<5;i++){
+      await waitFor(()=>l.calls.length===i+1,'step '+i)
+      const current=await l.api(a)
+      assert.deepEqual(current.clock,first,'clock changed during step '+i)
+      assert.equal(current.usage.rounds,Math.min(2,i))
+      if(i===4)assert.equal(current.phase,'complete')
+      gates[i].resolve()
+      if(i===0){
+        await a.whenIdle()
+        const between=await l.api(a)
+        assert.equal(a.status,'idle')
+        assert.equal(between.active,true)
+        assert.deepEqual(between.clock,first)
+        gap.resolve()
+      }
+    }
+    await finished(l,a)
+    assert.equal(l.ctx.goals.get(a).roundsStarted,2)
+    assert.equal((await l.api(a)).clock,null)
+    assert.equal(a.session.snapshotEvents().filter(e=>e.type==='user/message'&&e.data.source.kind==='user').length,1)
+    assert.deepEqual(l.errors,[])
+  } finally {
+    gap.resolve()
+    for(const gate of gates)gate.resolve()
+    await l.stop()
+  }
 })
 scenario('06 · 原生多轮续跑达到设定轮数停止，模型步骤与轮次分开统计',{
   respond:(req,n)=>n%2?{tool:'get_goal'}:{text:'进展 '+n}
@@ -189,17 +213,30 @@ scenario('12 · 手动处理期间退出 ∞ 会让当前请求正常收尾',{re
   assert.equal((await l.api(a)).clock,null)
 })
 scenario('13 · 自动轮中退出会暂停，原生手动恢复能准确接续',{
-  respond:(req,n,ctx)=>n===2?{delay:85}:n===3?toolDone(getGoal(ctx)):{text:'完成 '+n}
+  respond:(req,n,ctx)=>n===2||n===3?{delay:180}:n===4?{...toolDone(getGoal(ctx)),delay:120}:{text:'完成 '+n}
 },async(l,a)=>{
   await l.set(a)
   a.followup(prompt('自动中停止'))
   await waitFor(()=>l.calls.length===2)
+  const initial=(await l.api(a)).clock
+  assert(initial)
   await l.set(a,false)
   await a.whenIdle()
   const g=l.ctx.goals.get(a)
   assert.equal(g.phase,'paused')
+  assert.equal((await l.api(a)).clock,null)
   assert.equal((await l.api(a)).enabled,false)
   l.ctx.goals.resume(a,ref(g))
+  await waitFor(()=>l.calls.length===3)
+  const resumed=(await l.api(a)).clock
+  assert(resumed && resumed.started>initial.started)
+  // Resume before the previous cancellation has delivered its turn/end.
+  l.ctx.goals.pause(a,ref(l.ctx.goals.get(a)))
+  l.ctx.goals.resume(a,ref(l.ctx.goals.get(a)))
+  await waitFor(()=>l.calls.length===4,'quick resume')
+  const again=await l.api(a)
+  assert(again.clock && again.clock.started>resumed.started)
+  assert.equal(again.usage.rounds,1)
   await finished(l,a)
   assert.equal(l.ctx.goals.get(a).id,g.id)
   assert.equal((await l.api(a)).clock,null)
