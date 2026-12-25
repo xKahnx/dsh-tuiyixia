@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>推一下 · 隔离验收</title>
+<style>
+:root{color-scheme:light dark;--dsh-composer-stack-gap:6px}
+body{margin:0;background:light-dark(#fcfcfd,#1b1c21);font:14px 'Segoe UI','Microsoft YaHei UI',sans-serif;color:light-dark(#1a1c1f,#eee)}
+#lab{display:flex;flex-direction:column;gap:var(--dsh-composer-stack-gap);position:fixed;bottom:12px;width:min(810px,calc(100% - 24px));left:50%;transform:translateX(-50%)}
+[data-composer-card]{background:light-dark(#fdffff,#28292c);display:flex;flex-direction:column;box-sizing:border-box;height:108px;justify-content:space-between;border-radius:24px;border:1px solid light-dark(#181e2614,#ffffff17);box-shadow:0 2px 9px #00000008;padding:17px 9px 8px 14px}
+.fixture-bar,.fixture-left{display:flex;align-items:center;gap:10px;min-width:0}
+.fixture-left{margin-right:auto;gap:16px}
+.fixture-hint,.fixture-permit{font-size:13px;color:light-dark(#90959d,#b7babe)}
+.fixture-send{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;flex:none;color:light-dark(#fff,#28292c);background:light-dark(#1a1c1f,#eee)}
+.fixture-send:before{content:"";display:block;width:10px;height:10px;border-radius:2px;background:currentColor}
+.fixture-send.idle{background:light-dark(#e4e5e6,#41434a);color:light-dark(#686a6e,#eee)}
+.fixture-send.idle:before{display:none}
+.fixture-mic{color:#8b8e91;flex:none}
+@media(max-width:530px){.fixture-permit,.fixture-mic{display:none}.fixture-bar{gap:5px}}
+@media(max-width:330px){.fixture-left{display:none}.fixture-bar{justify-content:flex-end}}
+#lab.settings-lab{position:static;transform:none;margin:22px auto;width:min(945px,calc(100% - 36px))}
+.fixture-sections{display:flex;flex-direction:column;gap:24px;margin-top:21px}
+.fixture-summary{display:grid;gap:8px}
+.fixture-summary b{font-size:20px}
+.fixture-summary span{color:light-dark(#696a70,#bfc0c8)}
+.fixture-doc{border-top:1px solid light-dark(#eee,#353539);padding-top:18px;font-size:19px;font-weight:600}
+</style></head><body><main id="lab"></main></body></html>

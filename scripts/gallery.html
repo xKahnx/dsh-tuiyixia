@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>推一下 · DSH 隔离预览</title>
+<style>
+:root{font:15px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#212127;background:#f6f6f9;--muted:#71717e;--accent:#5b328e}
+*{box-sizing:border-box}body{margin:0}
+main{width:min(930px,calc(100% - 32px));margin:clamp(25px,6vh,64px) auto 38px}
+header,.brand,nav,footer{display:flex;align-items:center;gap:14px}header,footer{justify-content:space-between;flex-wrap:wrap}
+.brand img{width:51px;height:51px}h1{font-size:25px;margin:0;letter-spacing:.06em;line-height:1.3}
+p{margin:0}small,.hint,footer{font-size:13px;color:var(--muted)}.badge{font-size:13px;color:var(--accent);padding:6px 13px;background:#ebe5f7;border-radius:30px}
+section{margin:26px 0 18px;background:white;border:1px solid #e7e7ec;border-radius:22px;box-shadow:0 5px 22px #25233506;overflow:hidden}
+nav{gap:4px;flex-wrap:wrap;padding:15px 18px}
+button{appearance:none;border:0;cursor:pointer;padding:7px 14px;border-radius:11px;color:#555565;font:inherit;font-size:14px;background:transparent}
+button:hover{background:#f6f6f8}button[aria-pressed=true]{background:#eee9fa;color:var(--accent);font-weight:600}button:focus-visible{outline:2px solid #8256dd}
+figure{position:relative;display:grid;place-items:center;background:#fcfcfd;min-height:clamp(180px,40vw,360px);margin:0;border-block:1px solid #eeeef3;padding:14px}
+figure a{display:block;min-width:0;max-width:100%;cursor:zoom-in}
+figure img{display:block;max-width:100%;max-height:72vh;object-fit:contain}figure.dark{background:#1b1c21}figure.dark img{color:white}
+.caption{padding:19px 24px 22px}.caption strong{display:block;font-size:16px;line-height:22px;margin-bottom:5px}#detail{color:#5c5c69;font-size:14px}
+footer{gap:8px;padding:0 6px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:620px){nav{padding:10px}button{padding:6px 10px;font-size:13px}.caption{padding:15px}main{width:calc(100% - 20px)}header{padding:0 5px}.brand img{width:42px;height:42px}.badge{font-size:12px}}
+</style></head>
+<body><main>
+<header><div class="brand"><img src="plugin/icon.svg" alt=""><div><h1>推一下</h1><small>DSH 独立插件 · 1.1.0</small></div></div><span class="badge">隔离验收</span></header>
+<section>
+<nav aria-label="预览项目" id="views"></nav>
+<figure><a id="detail-view" title="查看原图" target="_blank" rel="noopener"><img id="screen" alt=""></a><noscript><img src="preview/14-processing-picker.png" alt="持续档位和本轮处理时间"></noscript></figure>
+<div class="caption" aria-live="polite"><strong id="heading">持续模式与本轮计时</strong><p id="detail">本人发送后显示本轮处理时间。轮次结束后清零，自动续跑不会重新点亮。</p></div>
+</section>
+<footer><span>画面取自独立测试环境，使用合成会话和模拟模型。</span><span><a href="plugin/README.md">使用说明</a>　<a href="隔离测试报告.md">测试报告</a></span></footer>
+</main>
+<script>
+const states=[
+  ['动效实录','Tuiyixia-preview.webp','三档与持续模式','观察 High 切到 Max 的散点，以及从持续模式直接点回 Low。切换到其他项目可暂停播放。'],
+  ['Low','04-low.png','Low · 低推理','蓝色静态轨道，输入框里显示灰色档位。'],
+  ['High','01-high.png','High · 高推理','使用 DSH 当前模型目录的档位。拖动预览，松手提交。'],
+  ['Max','03-max.png','Max · 最高推理','面板与模型按钮右对齐，间隔 8 像素。Max 使用浅紫色文字、流动渐变和单向白点。'],
+  ['闪电','06-high-team.png','智能体团队协作','使用原生团队开关。Low 和 High 仍为蓝条，开启协作后增加白点。'],
+  ['持续','09-persistent.png','Persistent · 同一会话继续工作','深紫色条左、中、右依次对应 Low、High、Max。点选区间直接退出并切档，单独点 ∞ 保留原档。'],
+  ['本轮计时','21-duration.png','实测到 6 分钟 45 秒','等待本人发送后开始计时。结束或取消后移除，下一次本人发送从 0 秒重新起算。'],
+  ['上限','15-running-limits.png','按会话调整保护上限','点击档位标题查看用量。这张测试图使用小额度，交付默认值请见使用说明。'],
+  ['深色','18-dark-persistent.png','深色主题','跟随应用配色，并支持系统的减少动态效果设置。'],
+  ['散点','22-max-burst.png','进入 Max','浅紫色小点绕滑块散开，约半秒淡出。慢拖到 Max 松开同样会出现。'],
+  ['默认设置','25-defaults.png','插件 → 推一下','在插件说明上方修改默认设置。新会话初始关闭持续模式，推理跟随当前档位。'],
+  ['深色设置','26-defaults-dark.png','默认设置 · 深色','选项随可用宽度排列。实际写入前请点保存默认值。'],
+  ['窄屏设置','27-defaults-compact.png','默认设置 · 窄屏','在较窄的面板中使用单列布局。点击图片可单独查看原图。'],
+  ['正圆按钮','native-shape-1.1.0.png','在 DSH 主题下验证圆形轮廓','加载 DSH 自带的主题样式，在两倍像素密度下检查滑块和 ∞。宿主其他控件的形状保持原样。']
+]
+const menu=document.getElementById('views'),image=document.getElementById('screen')
+function select(n){
+  menu.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
+  const [,file,title,detail]=states[n]
+  image.src='preview/'+file
+  image.alt=title
+  image.parentElement.href=image.src
+  image.closest('figure').classList.toggle('dark',n===8||n===11)
+  document.getElementById('heading').textContent=title
+  document.getElementById('detail').textContent=detail
+}
+states.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.addEventListener('click',()=>select(i));menu.append(b)})
+select(matchMedia('(prefers-reduced-motion: reduce)').matches?5:0)
+</script>
+</body></html>
