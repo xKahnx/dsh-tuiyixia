@@ -4,7 +4,10 @@
 
 **1.1.0**　·　[使用手册](./plugin/README.md)　·　[插件目录](./plugin/)　·　[构建与测试](./DEVELOPMENT.md)
 
-![在模拟输入框中，从 High 切到 Max 后，圆形滑块周围出现浅紫色散点](./docs/max.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./docs/max.png">
+  <img src="./docs/slider.webp" alt="从 Low 拖到 High 和 Max，点击闪电开启团队协作，白点加速，再点击 ∞ 进入持续模式">
+</picture>
 
 ## 怎么用
 

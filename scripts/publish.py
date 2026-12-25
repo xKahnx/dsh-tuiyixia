@@ -141,7 +141,7 @@ def publish():
         digest,name=line.split('  ',1)
         assert sha(out/name)==digest
     zipped(OUT/(VERSION+'.zip'),[(p,p.relative_to(OUT).as_posix()) for p in files(out)])
-    sources=[ROOT/p for p in ('README.md','DEVELOPMENT.md','docs/max.png','.gitignore','.gitattributes')]
+    sources=[ROOT/p for p in ('README.md','DEVELOPMENT.md','docs/max.png','docs/slider.webp','.gitignore','.gitattributes')]
     for folder in ['plugin','ui','scripts','qa']:
         for file in files(ROOT/folder):
             if file.suffix in {'.py','.css','.js','.html','.mjs','.md','.json','.yml','.svg'} and file.name not in {'check-view.mjs','clock-check.mjs'}:

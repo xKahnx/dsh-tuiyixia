@@ -53,6 +53,12 @@ node qa/gallery.mjs
 - `publish.py` 仅在验收结果和文件哈希吻合后输出到仓库内的 `output`，不覆盖已有同名版本。
 - `artifacts` 保存本次的合成数据、截图、临时目录和验收记录。它不属于插件，交付包只包含精选截图和去除环境路径的测试结果。
 
+## 重录首页动图
+
+配置好上述测试环境后，运行 `node qa/readme.mjs`。脚本在独立浏览器中拖动推理条，点击闪电和 ∞，检查档位、协作状态及持续模式，全程不发送聊天消息。录制时会显示鼠标指针和点击位置。
+
+在 `artifacts/slider.webp` 预览结果，确认后复制到 `docs/slider.webp`。`docs/max.png` 留给启用了减少动态效果的读者。
+
 ## 1.1.0 验证要点
 
 - `ui/style.css` 的 `corner-shape:round` 针对 DSH 主题 `corner-shape.css` 的通用超椭圆规则。两枚白色圆钮的类名是 `.grip` 和 `.loop > .disc`，右边按钮内部使用 SVG。只改源样式后运行 `node scripts/build.mjs`，保持 `client.js` 与源文件一致。
