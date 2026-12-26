@@ -4,6 +4,7 @@
   "description": "推一下 · DSH 动态推理条，支持团队协作、持续模式与任务计时",
   "type": "module",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "main": "./index.js",
   "icon": "./icon.svg",
   "exports": {
@@ -21,5 +22,5 @@
     }
   },
   "engines": { "node": ">=22.19.0", "dsh": ">=0.3.0-rc.2" },
-  "files": ["index.js", "client.js", "lib", "locale/*.json", "cordis.patch.yml", "icon.svg", "README.md"]
+  "files": ["index.js", "client.js", "lib", "locale/*.json", "cordis.patch.yml", "icon.svg", "README.md", "LICENSE"]
 }

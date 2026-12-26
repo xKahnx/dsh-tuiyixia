@@ -2,7 +2,7 @@
 
 在 DeepSeek Harness 的输入框旁切换推理强度、团队协作和持续模式。日常聊天只需拖动滑块，遇到多步任务再按 **∞**。
 
-**1.1.1**　·　[使用手册](./plugin/README.md)　·　[持续模式实测](#持续模式实测)　·　[插件目录](./plugin/)　·　[构建与测试](./DEVELOPMENT.md)
+**1.1.1**　·　[使用手册](./plugin/README.md)　·　[持续模式实测](#持续模式实测)　·　[插件目录](./plugin/)　·　[构建与测试](./DEVELOPMENT.md)　·　[MITNC-1.0](#许可证)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="./docs/max.png">
@@ -91,3 +91,9 @@
 </details>
 
 [完整操作与限制](./plugin/README.md) · [默认配置](./plugin/cordis.patch.yml) · [环境与隔离验证](./DEVELOPMENT.md)
+
+## 许可证
+
+本项目采用 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE) © 2026 xKahnx。
+
+第 2 条不向 Anthropic、其关联方及条款列明的其他主体授予许可。独立用户为自己使用项目时，仍可自行选择工具，包括 Claude。这不会授予 Anthropic 保留代码、训练模型或进行评测的权利。再分发时请保留版权和许可声明，衍生作品也须遵守第 2 条。

@@ -3,7 +3,7 @@ import gzip, hashlib, io, json, secrets, subprocess, tarfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-FILES={'README.md','package.json','cordis.patch.yml','icon.svg','locale/zh.json','locale/en.json','index.js','client.js',
+FILES={'LICENSE','README.md','package.json','cordis.patch.yml','icon.svg','locale/zh.json','locale/en.json','index.js','client.js',
        'lib/budget.js','lib/runtime.js','lib/http.js','lib/preferences.js'}
 TEMP=ROOT/'artifacts'
 PACKAGE=json.loads((ROOT/'plugin/package.json').read_text(encoding='utf8'))
@@ -14,6 +14,8 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def check(folder):
+    if (folder/'LICENSE').read_bytes() != (ROOT/'LICENSE').read_bytes():
+        raise ValueError('Plugin LICENSE must match the repository LICENSE')
     found={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()}
     assert found==FILES,(found ^ FILES)
     for name in FILES:
